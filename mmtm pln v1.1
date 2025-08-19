@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MomentumX Core (Single File)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --card:#111216; --stroke:#2a2c33; }
+    body { font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    .card{ background:var(--card); border:1px solid var(--stroke); border-radius:12px; }
+    .btn{ border:1px solid var(--stroke); border-radius:10px; padding:.45rem .7rem; }
+    .btn:hover{ background:#0c0d11; }
+    .chip{ border:1px solid #3a3e47; border-radius:999px; padding:.1rem .5rem; font-size:.75rem; }
+    input, select, textarea{ background:#0a0b0f; border:1px solid #3a3e47; border-radius:8px; padding:.5rem .6rem; }
+    table th, table td{ vertical-align:top; }
+  </style>
+</head>
+<body class="bg-black text-zinc-200">
+  <!-- Header -->
+  <header class="sticky top-0 z-20 bg-black/80 backdrop-blur border-b border-zinc-800">
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 py-3 flex items-center gap-3">
+      <div class="p-2 rounded-lg bg-sky-500/10">🚀</div>
+      <h1 class="font-bold">MomentumX <span class="text-zinc-500 font-medium">/ Core</span></h1>
+      <nav class="ml-4 flex flex-wrap gap-2 text-sm">
+        <button class="btn nav active" data-tab="activities">Activities</button>
+        <button class="btn nav" data-tab="tasks">Tasks</button>
+        <button class="btn nav" data-tab="expenses">Expenses</button>
+        <button class="btn nav" data-tab="contacts">Contacts</button>
+      </nav>
+      <div class="ml-auto flex items-center gap-2 text-xs">
+        <button id="btn-import" class="btn">Import Raw</button>
+        <button id="btn-export" class="btn">Export</button>
+        <button id="btn-reset" class="btn">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-3 sm:px-4 py-5 space-y-6">
+    <!-- Activities -->
+    <section id="tab-activities" class="space-y-4">
+      <div class="card p-4">
+        <h2 class="font-semibold mb-3">Add Activity</h2>
+        <div class="grid md:grid-cols-6 gap-2 text-sm">
+          <input id="a-date" type="date" />
+          <input id="a-desc" placeholder="Description" class="md:col-span-2" />
+          <select id="a-status"><option>Pending</option><option>Completed</option></select>
+          <input id="a-contact" placeholder="Contact" />
+          <input id="a-company" placeholder="Company" />
+          <textarea id="a-notes" class="md:col-span-3" rows="2" placeholder="Notes (optional)"></textarea>
+          <input id="a-miles" type="number" step="1" placeholder="Miles (optional)" />
+          <input id="a-exp" type="number" step="0.01" placeholder="Expense $ (optional)" />
+          <button id="a-add" class="btn md:col-span-6">Add</button>
+        </div>
+      </div>
+      <div class="card p-4">
+        <div class="flex items-center justify-between mb-2"><h2 class="font-semibold">Activity Log</h2><span id="a-count" class="chip">0</span></div>
+        <div class="overflow-x-auto"><table class="w-full text-sm"><thead>
+          <tr class="text-zinc-400 border-b border-zinc-700"><th class="text-left py-2 pr-3">Date</th><th class="text-left py-2 pr-3">Description</th><th class="text-left py-2 pr-3">Status</th><th class="text-left py-2 pr-3">Contact / Company</th><th class="text-right py-2 pr-3">Miles</th><th class="text-right py-2 pr-3">Expense</th><th class="text-right py-2">Actions</th></tr>
+        </thead><tbody id="a-body"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- Tasks -->
+    <section id="tab-tasks" class="hidden space-y-4">
+      <div class="card p-4">
+        <h2 class="font-semibold mb-3">Add Task</h2>
+        <div class="grid md:grid-cols-5 gap-2 text-sm">
+          <input id="t-date" type="date" />
+          <input id="t-desc" class="md:col-span-2" placeholder="Task description" />
+          <select id="t-status"><option>Not Started</option><option>Completed</option><option>Recurring</option></select>
+          <input id="t-contact" placeholder="Contact (optional)" />
+          <button id="t-add" class="btn md:col-span-5">Add</button>
+        </div>
+      </div>
+      <div class="card p-4">
+        <div class="flex items-center justify-between mb-2"><h2 class="font-semibold">Tasks</h2><span id="t-count" class="chip">0</span></div>
+        <div class="overflow-x-auto"><table class="w-full text-sm"><thead>
+          <tr class="text-zinc-400 border-b border-zinc-700"><th class="text-left py-2 pr-3">Due</th><th class="text-left py-2 pr-3">Task</th><th class="text-left py-2 pr-3">Status</th><th class="text-left py-2 pr-3">Contact</th><th class="text-right py-2">Actions</th></tr>
+        </thead><tbody id="t-body"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- Expenses -->
+    <section id="tab-expenses" class="hidden space-y-4">
+      <div class="card p-4">
+        <h2 class="font-semibold mb-3">Add Expense</h2>
+        <div class="grid md:grid-cols-6 gap-2 text-sm">
+          <select id="e-type"><option>Expense</option><option>Mileage</option></select>
+          <input id="e-date" type="date" />
+          <input id="e-desc" class="md:col-span-2" placeholder="Description" />
+          <input id="e-amount" type="number" step="0.01" placeholder="$ Amount" />
+          <div class="grid grid-cols-2 gap-2"><input id="e-miles" type="number" step="1" placeholder="Miles" /><input id="e-rate" type="number" step="0.001" value="0.685" placeholder="Rate" /></div>
+          <button id="e-add" class="btn md:col-span-6">Add</button>
+        </div>
+      </div>
+      <div class="card p-4">
+        <div class="flex items-center justify-between mb-2"><h2 class="font-semibold">Financials</h2><span id="e-count" class="chip">0 items</span></div>
+        <div class="overflow-x-auto"><table class="w-full text-sm"><thead>
+          <tr class="text-zinc-400 border-b border-zinc-700"><th class="text-left py-2 pr-3">Date</th><th class="text-left py-2 pr-3">Description</th><th class="text-left py-2 pr-3">Type</th><th class="text-right py-2 pr-3">Amount</th><th class="text-right py-2">Actions</th></tr>
+        </thead><tbody id="e-body"></tbody><tfoot><tr><td class="py-2 pr-3 text-zinc-400">Totals</td><td></td><td></td><td id="e-totals" class="py-2 text-right font-semibold">—</td><td></td></tr></tfoot></table></div>
+      </div>
+    </section>
+
+    <!-- Contacts -->
+    <section id="tab-contacts" class="hidden space-y-4">
+      <div class="card p-4">
+        <h2 class="font-semibold mb-3">Add Contact</h2>
+        <div class="grid md:grid-cols-4 gap-2 text-sm">
+          <input id="c-name" placeholder="Name" />
+          <input id="c-company" placeholder="Company" />
+          <input id="c-notes" placeholder="Notes" />
+          <button id="c-add" class="btn">Add</button>
+        </div>
+      </div>
+      <div class="card p-4">
+        <div class="flex items-center justify-between mb-2"><h2 class="font-semibold">Contacts</h2><span id="c-count" class="chip">0</span></div>
+        <div class="overflow-x-auto"><table class="w-full text-sm"><thead>
+          <tr class="text-zinc-400 border-b border-zinc-700"><th class="text-left py-2 pr-3">Name</th><th class="text-left py-2 pr-3">Company</th><th class="text-left py-2 pr-3">Notes</th><th class="text-right py-2">Actions</th></tr>
+        </thead><tbody id="c-body"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- Import Modal -->
+    <section id="importer" class="hidden">
+      <div class="card p-4">
+        <div class="flex items-center justify-between mb-2"><h2 class="font-semibold">Import Raw CSV</h2><div class="flex gap-2 text-xs"><button id="btn-load-sample" class="btn">Load Sample</button><button id="btn-close-import" class="btn">Close</button></div></div>
+        <textarea id="raw-text" rows="10" class="w-full" placeholder="Paste your CSV export here..."></textarea>
+        <div class="mt-2 text-right"><button id="btn-do-import" class="btn">Import</button></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ===== Utilities =====
+    const $ = id => document.getElementById(id);
+    const currency = n => (n||0).toLocaleString(undefined,{style:'currency',currency:'USD'});
+    const today = () => new Date().toISOString().slice(0,10);
+
+    // ===== Storage & Seed =====
+    const STORAGE_KEY = 'mx-core-v1';
+
+    const SAMPLE_CSV = `Record ID,Data Type,Primary Name / Description,Status / Stage,Due Date / Event Date,Associated Contact,Company,Details / Notes,Mileage,Expenses ($)
+A-15,Activity,"Presentation: Landing a Job with AI",Pending,2025-08-26,"Valerie, Hubert, Vera","Southlake Focus Group IT Group",,0,0
+A-14,Activity,"Meeting with Farnosh Dalili",Pending,2025-08-20,"Farnosh Dalili","Net Zero Compute","9am NY time (8am Central).",0,0
+A-1,Activity,"Meeting with SFG",Completed,2025-08-14,"Valerie, Hubert, Vera","Southlake Focus Group","Met new contacts.",22,0
+A-2,Activity,"Chief Executive Connections Happy Hour",Completed,2025-08-14,"Monica Coney","Chief Executive Connections","5:30 PM at Thirsty Lion in Euless.",60,0
+A-3,Activity,"Meeting with Paul Hunter",Completed,2025-08-13,"Paul Hunter","","2:00 PM meeting.",0,0
+A-4,Activity,"Meeting with Zoe (ex-Papyrus)",Pending,2025-08-11,"Zoe","ex-Papyrus Software","9:00 AM meeting re: AI scanning business idea.",0,0
+A-5,Activity,"Job Fair & Prep",Completed,2025-08-07,"Steven Young","MP Materials","Attended Arlington Job Fair.",100,50.00
+A-6,Activity,"Lunch with Terrence",Completed,2025-08-07,"Terrence","IBM","Leads: TEECH D, Huffman Group.",0,0
+A-7,Activity,"Brandon @ Quietload Lab",Completed,2025-08-06,"Brandon","Quietload Lab","Outcome: Offered consulting gig.",0,0
+A-8,Activity,"Focus Group & Networking Lunch",Completed,2025-08-05,"","","Southlake/Arlington.",200,28.00
+A-9,Activity,"Connect with Matt Ditto",Pending,2025-10-17,"Matt Ditto","Pure Storage","Reconnect with former SVP.",0,0
+A-10,Activity,"CEC 'Open Mic' Night",Pending,2025-08-19,"Monica Coney","Chief Executive Connections","Virtual event (6:30 PM CDT).",0,0
+A-11,Activity,"Research Ethereum ETFs",Pending,2025-08-12,"","","Analyze investment options.",0,0
+A-12,Activity,"McKinney Economic Development",Pending,2025-08-11,"","","Research and connect.",0,0
+A-13,Activity,"Follow up on Ancestry",Pending,2025-08-08,"","","Continue personal ancestry research.",0,0
+C-1,Contact,"Valerie",Active,,"","Southlake Focus Group","Met at SFG on 8/14.",,
+C-2,Contact,"Hubert",Active,,"","Southlake Focus Group","Met at SFG on 8/14. Wants to f/u about Alcon neighbor.",,
+C-3,Contact,"Vera",Active,,"","Southlake Focus Group","Met at SFG on 8/14. Has opportunity with Vizient/Guardian.",,
+C-4,Contact,"Paul Hunter",Active,,"","","Meeting on 8/13.",,
+C-5,Contact,"Farnosh Dalili",Active,,"","Net Zero Compute","Networking and Sales Consultant.",,
+C-6,Contact,"Steven Young",Active,,"","MP Materials","Senior Recruiter. Met at Arlington Job Fair.",,
+C-7,Contact,"Bill Miller",Active,,"","Self-Employed","VP Engineering. Peer connection.",,
+C-8,Contact,"Davood Shaik",Active,,"","N/A","Data Analyst. Met on LinkedIn.",,
+C-9,Contact,"Brandon",Active,,"","Quietload Lab","Offered consulting gig.",,
+C-10,Contact,"Zoe",Active,,"","ex-Papyrus Software","Meeting on 8/11.",,
+C-11,Contact,"Terrence",Active,,"","IBM","Lunch on 8/7.",,
+C-12,Contact,"Monica Coney",Active,,"","Chief Executive Connections","Met on 8/8.",,
+C-13,Contact,"Matt Ditto",Active,,"","Pure Storage","Former SVP. Meeting on 10/17.",,
+T-1,Task,"Follow up with Terrence for intel on firms",Not Started,2025-08-14,"Terrence","IBM",,,
+T-2,Task,"Send Teams invite to Farnosh",Completed,,"Farnosh Dalili","Net Zero Compute","For next Wednesday at 10am NY time.",,,
+T-3,Task,"Follow up with Valerie for 15 min meeting next week",Not Started,,"Valerie","Southlake Focus Group",,,
+T-4,Task,"Schedule 15 min with Hubert",Not Started,,"Hubert","Southlake Focus Group",,,
+T-5,Task,"Follow up with Vera for 15 min meeting next week",Not Started,,"Vera","Southlake Focus Group",,,
+T-6,Task,"Follow up with Hubert about Alcon neighbor",Not Started,,"Hubert","Southlake Focus Group",,,
+T-7,Task,"Begin applying to targeted job leads",Not Started,,,,,,
+T-8,Task,"Prepare entry for HOA Bakeoff",Not Started,,,,,,
+T-9,Task,"Send follow-up email to Steven Young",Not Started,,"Steven Young","MP Materials",,,
+T-10,Task,"Draft consulting proposal",Not Started,,"Brandon","Quietload Lab",,,
+T-11,Task,"Follow up with TEECH D",Not Started,,"Terrence","IBM",,,
+T-12,Task,"Follow up with Huffman Group",Not Started,,"Terrence","IBM",,,
+T-13,Task,"Weekly LinkedIn follow-ups",Recurring,,,,,,
+T-14,Task,"Brainstorm loyalty and tokenization venture",Not Started,,,,,,
+O-1,Opportunity,"Business Analyst Role",Lead,,"Vera","Vizient / Guardian Health","Opportunity from Vera at SFG.",,
+O-2,Opportunity,"US GTM Lead / Sales",Lead,,"Farnosh Dalili","Net Zero Compute",,,
+O-3,Opportunity,"Account Executive, CP",Lead,,"","o9 Solutions",,,
+O-4,Opportunity,"Client Executive",Lead,,"","Tyler Technologies",,,
+E-1,Expense,"Laptop Purchase",Paid,2025-08-06,"","","350.00",,
+E-2,Expense,"Monthly Internet Bill",Paid,2025-08-01,"","","150.00",,
+E-3,Expense,"LinkedIn Premium",Paid,2025-08-01,"","","39.99",,
+E-4,Expense,"Gemini Premium",Paid,2025-08-01,"","","19.99",,
+`;
+
+    // parseCSV: robust, no literal CR/LF in quotes
+    function parseCSV(text){
+  if(!text) return [];
+  // Strip BOM and normalize line endings
+  if(text.charCodeAt(0)===0xFEFF) text = text.slice(1);
+  text = text.replace(/
+/g,'
+').replace(/
+/g,'
+');
+  const rows=[]; let i=0, field='', row=[], inQ=false;
+  const pushF=()=>{ row.push(field); field=''; };
+  const pushR=()=>{ rows.push(row); row=[]; };
+  while(i<text.length){
+    const c=text[i];
+    if(inQ){
+      if(c==='"'){
+        if(text[i+1]==='"'){ field+='"'; i++; }
+        else { inQ=false; }
+      } else { field+=c; }
+    } else {
+      if(c==='"') inQ=true;
+      else if(c===',') pushF();
+      else if(c==='
+'){ pushF(); if(row.length) pushR(); }
+      else { field+=c; }
+    }
+    i++;
+  }
+  if(field.length||row.length){ pushF(); pushR(); }
+  return rows;
+};
+      const pushR=()=>{ rows.push(row); row=[]; };
+      while(i<text.length){ const c=text[i];
+        if(inQ){ if(c==='"'){ if(text[i+1]==='"'){ field+='"'; i++; } else { inQ=false; } } else { field+=c; } }
+        else { if(c==='"') inQ=true; else if(c===',') pushF(); else if(c==='
+'){ pushF(); if(row.length) pushR(); } else { field+=c; } }
+        i++; }
+      if(field.length||row.length){ pushF(); pushR(); }
+      return rows;
+    }
+
+    function ingestCSV(csv){
+  const rows = parseCSV(csv);
+  if(!rows.length) return {activities:[],tasks:[],financials:[],contacts:[]};
+  const hdr = rows[0];
+  const idx = name => hdr.indexOf(name);
+  const iType=idx('Data Type'), iName=idx('Primary Name / Description'), iStatus=idx('Status / Stage'), iDate=idx('Due Date / Event Date'), iContact=idx('Associated Contact'), iCompany=idx('Company'), iNotes=idx('Details / Notes'), iMiles=idx('Mileage'), iExp=idx('Expenses ($)');
+  const out = {activities:[], tasks:[], financials:[], contacts:[]};
+  for(let r=1;r<rows.length;r++){
+    const row = rows[r]; if(!row || !row.length) continue;
+    const tp = row[iType];
+    if(tp==='Activity'){
+      out.activities.push({ id:'A-'+r, description:row[iName]||'', status:row[iStatus]||'Pending', date:row[iDate]||'', contact:row[iContact]||'', company:row[iCompany]||'', notes:row[iNotes]||'', miles:+(row[iMiles]||0), expense:+(row[iExp]||0) });
+    } else if(tp==='Task'){
+      out.tasks.push({ id:'T-'+r, description:row[iName]||'', status:row[iStatus]||'Not Started', date:row[iDate]||'', contact:row[iContact]||'' });
+    } else if(tp==='Contact'){
+      out.contacts.push({ id:'C-'+r, name:row[iName]||'', company:row[iCompany]||'', notes:row[iNotes]||'' });
+    } else if(tp==='Expense'){
+      const amt = parseFloat(row[iExp]) || 0;
+      out.financials.push({ id:'F-'+r, type:'Expense', date:row[iDate]||'', description:row[iName]||'', amount: amt });
+    }
+  }
+  // Convert activity miles/expense into financials
+  out.activities.forEach(a=>{
+    if(a.miles>0){ out.financials.push({ id:'F-M-'+a.id, type:'Mileage', date:a.date||'', description:`${a.description} (activity)`, units:a.miles, rate:0.685, amount:a.miles*0.685 }); }
+    if(a.expense>0){ out.financials.push({ id:'F-E-'+a.id, type:'Expense', date:a.date||'', description:`${a.description} (activity)`, amount:a.expense }); }
+  });
+  return out;
+};
+      const hdr = rows[0];
+      const idx = name => hdr.indexOf(name);
+      const iType=idx('Data Type'), iName=idx('Primary Name / Description'), iStatus=idx('Status / Stage'), iDate=idx('Due Date / Event Date'), iContact=idx('Associated Contact'), iCompany=idx('Company'), iNotes=idx('Details / Notes'), iMiles=idx('Mileage'), iExp=idx('Expenses ($)');
+      const out = {activities:[], tasks:[], financials:[], contacts:[]};
+      for(let r=1;r<rows.length;r++){
+        const row = rows[r]; if(!row.length) continue;
+        const tp = row[iType];
+        if(tp==='Activity'){
+          out.activities.push({ id:'A-'+r, description:row[iName]||'', status:row[iStatus]||'Pending', date:row[iDate]||'', contact:row[iContact]||'', company:row[iCompany]||'', notes:row[iNotes]||'', miles: +(row[iMiles]||0), expense: +(row[iExp]||0) });
+        } else if(tp==='Task'){
+          out.tasks.push({ id:'T-'+r, description:row[iName]||'', status:row[iStatus]||'Not Started', date:row[iDate]||'', contact:row[iContact]||'' });
+        } else if(tp==='Contact'){
+          out.contacts.push({ id:'C-'+r, name:row[iName]||'', company:row[iCompany]||'', notes:row[iNotes]||'' });
+        } else if(tp==='Expense'){
+          const amt = parseFloat((row[iName]==='Laptop Purchase'||row[iName]==='Monthly Internet Bill'||row[iName]==='LinkedIn Premium'||row[iName]==='Gemini Premium')? (row[iStatus]||'').replace(/[^0-9.]/g,''): row[iExp]) || parseFloat(row[iExp]) || 0;
+          out.financials.push({ id:'F-'+r, type:'Expense', date:row[iDate]||'', description:row[iName]||'', amount: amt });
+        }
+      }
+      // also convert activity miles/expense into financials
+      out.activities.forEach(a=>{
+        if(a.miles>0){ out.financials.push({ id:'F-M-'+a.id, type:'Mileage', date:a.date||'', description:`${a.description} (activity)`, units:a.miles, rate:0.685, amount: a.miles*0.685 }); }
+        if(a.expense>0){ out.financials.push({ id:'F-E-'+a.id, type:'Expense', date:a.date||'', description:`${a.description} (activity)`, amount:a.expense }); }
+      });
+      return out;
+    }
+
+    // Attempt load; if missing, seed from SAMPLE_CSV
+    let state = (function(){
+      try{ const s = localStorage.getItem(STORAGE_KEY); if(s) return JSON.parse(s); }catch(e){}
+      // migrate from older key if present
+      try{ const s2 = localStorage.getItem('mx-lite-v1'); if(s2){ const o=JSON.parse(s2); return { activities:o.activities||[], tasks:o.tasks||[], financials:o.financials||[], contacts:o.contacts||[] }; } }catch(e){}
+      return ingestCSV(SAMPLE_CSV);
+    })();
+
+    function save(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
+
+    // ===== Navigation =====
+    document.querySelectorAll('.nav').forEach(b=> b.addEventListener('click', ()=>{
+      document.querySelectorAll('.nav').forEach(x=>x.classList.remove('bg-sky-500/10','border-sky-700','text-sky-300','active'));
+      b.classList.add('bg-sky-500/10','border-sky-700','text-sky-300','active');
+      const tab = b.dataset.tab; document.querySelectorAll('main>section').forEach(s=> s.classList.add('hidden'));
+      document.getElementById('tab-'+tab).classList.remove('hidden');
+      render();
+    }));
+
+    // ===== Activities =====
+    $('#a-date').value = today();
+    $('#a-add').addEventListener('click', ()=>{
+      const a = { id:'A-'+Date.now(), date: $('#a-date').value||'', description: $('#a-desc').value.trim(), status: $('#a-status').value, contact: $('#a-contact').value.trim(), company: $('#a-company').value.trim(), notes: $('#a-notes').value.trim(), miles: parseFloat($('#a-miles').value||'0')||0, expense: parseFloat($('#a-exp').value||'0')||0 };
+      if(!a.description) return; state.activities.unshift(a); if(a.miles>0) state.financials.unshift({id:'F-'+Date.now(), type:'Mileage', date:a.date, description:a.description+' (activity)', units:a.miles, rate:0.685, amount:a.miles*0.685}); if(a.expense>0) state.financials.unshift({id:'F-'+Date.now()+1, type:'Expense', date:a.date, description:a.description+' (activity)', amount:a.expense});
+      ['a-desc','a-notes','a-miles','a-exp','a-contact','a-company'].forEach(id=>$(id).value=''); $('#a-date').value=today(); save(); render();
+    });
+
+    function renderActivities(){
+      const tbody = $('#a-body'); tbody.innerHTML='';
+      const rows = [...state.activities].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+      $('#a-count').textContent = rows.length;
+      rows.forEach(a=>{
+        const tr = document.createElement('tr'); tr.className='border-b border-zinc-800';
+        tr.innerHTML = `<td class='py-2 pr-3'>${a.date||'—'}</td><td class='py-2 pr-3'>${a.description}</td><td class='py-2 pr-3'>${a.status}</td><td class='py-2 pr-3 text-zinc-400'>${[a.contact,a.company].filter(Boolean).join(' • ')}</td><td class='py-2 pr-3 text-right'>${a.miles||''}</td><td class='py-2 pr-3 text-right'>${a.expense?('$'+Number(a.expense).toFixed(2)):''}</td><td class='py-2 text-right'><button class='btn text-xs mr-2'>Edit</button><button class='btn text-xs'>Delete</button></td>`;
+        tr.querySelector('button:nth-child(1)').addEventListener('click',()=> editActivity(tr,a));
+        tr.querySelector('button:nth-child(2)').addEventListener('click',()=>{ state.activities = state.activities.filter(x=>x.id!==a.id); save(); renderActivities(); });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function editActivity(tr,a){
+      tr.innerHTML = `<td class='py-2 pr-3'><input type='date' value='${a.date||''}'/></td><td class='py-2 pr-3'><input value='${a.description.replaceAll("'","&#39;")}'/></td><td class='py-2 pr-3'><select><option ${a.status==='Pending'?'selected':''}>Pending</option><option ${a.status==='Completed'?'selected':''}>Completed</option></select></td><td class='py-2 pr-3'><input value='${[a.contact,a.company].filter(Boolean).join(' • ').replaceAll("'","&#39;")}'/></td><td class='py-2 pr-3 text-right'><input type='number' step='1' value='${a.miles||0}'/></td><td class='py-2 pr-3 text-right'><input type='number' step='0.01' value='${a.expense||0}'/></td><td class='py-2 text-right'><button class='btn text-xs mr-2'>Save</button><button class='btn text-xs'>Cancel</button></td>`;
+      const inputs = tr.querySelectorAll('input,select');
+      tr.querySelector('button:nth-child(1)').addEventListener('click',()=>{
+        const parts = (inputs[3].value||'').split('•');
+        a.date=inputs[0].value; a.description=inputs[1].value.trim(); a.status=inputs[2].value; a.contact=(parts[0]||'').trim(); a.company=(parts[1]||'').trim(); a.miles=parseFloat(inputs[4].value||'0')||0; a.expense=parseFloat(inputs[5].value||'0')||0; save(); renderActivities();
+      });
+      tr.querySelector('button:nth-child(2)').addEventListener('click',()=> renderActivities());
+    }
+
+    // ===== Tasks =====
+    $('#t-date').value = today();
+    $('#t-add').addEventListener('click',()=>{
+      const t = { id:'T-'+Date.now(), date:$('#t-date').value||'', description:$('#t-desc').value.trim(), status:$('#t-status').value, contact:$('#t-contact').value.trim() };
+      if(!t.description) return; state.tasks.unshift(t); ['t-desc','t-contact'].forEach(id=>$(id).value=''); $('#t-date').value=today(); save(); renderTasks();
+    });
+    function renderTasks(){
+      const tbody = $('#t-body'); tbody.innerHTML='';
+      const rows = [...state.tasks].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+      $('#t-count').textContent = rows.length;
+      rows.forEach(t=>{
+        const tr = document.createElement('tr'); tr.className='border-b border-zinc-800';
+        tr.innerHTML = `<td class='py-2 pr-3'>${t.date||'—'}</td><td class='py-2 pr-3'>${t.description}</td><td class='py-2 pr-3'>${t.status}</td><td class='py-2 pr-3 text-zinc-400'>${t.contact||''}</td><td class='py-2 text-right'><button class='btn text-xs mr-2'>Done</button><button class='btn text-xs mr-2'>Edit</button><button class='btn text-xs'>Delete</button></td>`;
+        tr.querySelector('button:nth-child(1)').addEventListener('click',()=>{ t.status='Completed'; save(); renderTasks(); });
+        tr.querySelector('button:nth-child(2)').addEventListener('click',()=> editTask(tr,t));
+        tr.querySelector('button:nth-child(3)').addEventListener('click',()=>{ state.tasks = state.tasks.filter(x=>x.id!==t.id); save(); renderTasks(); });
+        tbody.appendChild(tr);
+      });
+    }
+    function editTask(tr,t){
+      tr.innerHTML = `<td class='py-2 pr-3'><input type='date' value='${t.date||''}'/></td><td class='py-2 pr-3'><input value='${t.description.replaceAll("'","&#39;")}'/></td><td class='py-2 pr-3'><select><option ${t.status==='Not Started'?'selected':''}>Not Started</option><option ${t.status==='Completed'?'selected':''}>Completed</option><option ${t.status==='Recurring'?'selected':''}>Recurring</option></select></td><td class='py-2 pr-3'><input value='${t.contact?.replaceAll("'","&#39;")||''}'/></td><td class='py-2 text-right'><button class='btn text-xs mr-2'>Save</button><button class='btn text-xs'>Cancel</button></td>`;
+      const inputs = tr.querySelectorAll('input,select');
+      tr.querySelector('button:nth-child(1)').addEventListener('click',()=>{ t.date=inputs[0].value; t.description=inputs[1].value.trim(); t.status=inputs[2].value; t.contact=inputs[3].value.trim(); save(); renderTasks(); });
+      tr.querySelector('button:nth-child(2)').addEventListener('click',()=> renderTasks());
+    }
+
+    // ===== Expenses =====
+    $('#e-date').value = today();
+    $('#e-add').addEventListener('click',()=>{
+      const type=$('#e-type').value, date=$('#e-date').value||'', description=$('#e-desc').value.trim(); if(!description) return;
+      if(type==='Expense'){
+        const amount=parseFloat($('#e-amount').value||'0')||0; state.financials.unshift({id:'F-'+Date.now(), type, date, description, amount});
+      } else {
+        const units=parseFloat($('#e-miles').value||'0')||0; const rate=parseFloat($('#e-rate').value||'0.685')||0.685; state.financials.unshift({id:'F-'+Date.now(), type, date, description, units, rate, amount: units*rate});
+      }
+      ['e-desc','e-amount','e-miles'].forEach(id=>$(id).value=''); $('#e-date').value=today(); save(); renderExpenses();
+    });
+    function renderExpenses(){
+      const tbody = $('#e-body'); tbody.innerHTML='';
+      const rows = [...state.financials].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+      $('#e-count').textContent = rows.length + ' items';
+      let miles=0, dollars=0; rows.forEach(r=>{ if(r.type==='Mileage') miles += (r.units||0); dollars += (r.amount||0); tbody.appendChild(expenseRow(r)); });
+      $('#e-totals').textContent = `${miles.toLocaleString()} mi • ${currency(dollars)}`;
+    }
+    function expenseRow(r){
+      const tr=document.createElement('tr'); tr.className='border-b border-zinc-800';
+      const amt = r.type==='Mileage' ? `${(r.units||0)} mi (${currency(r.amount||0)})` : currency(r.amount||0);
+      tr.innerHTML = `<td class='py-2 pr-3'>${r.date||'—'}</td><td class='py-2 pr-3'>${r.description}</td><td class='py-2 pr-3'>${r.type}</td><td class='py-2 pr-3 text-right'>${amt}</td><td class='py-2 text-right'><button class='btn text-xs mr-2'>Edit</button><button class='btn text-xs'>Delete</button></td>`;
+      tr.querySelector('button:nth-child(1)').addEventListener('click',()=> editExpense(tr,r));
+      tr.querySelector('button:nth-child(2)').addEventListener('click',()=>{ state.financials = state.financials.filter(x=>x.id!==r.id); save(); renderExpenses(); });
+      return tr;
+    }
+    function editExpense(tr,r){
+      tr.innerHTML = `<td class='py-2 pr-3'><input type='date' value='${r.date||''}'/></td><td class='py-2 pr-3'><input value='${r.description.replaceAll("'","&#39;")}'/></td><td class='py-2 pr-3'>${r.type}</td><td class='py-2 pr-3 text-right'>${r.type==='Mileage'?`<div class='grid grid-cols-2 gap-2'><input type='number' step='1' value='${r.units||0}'/><input type='number' step='0.001' value='${r.rate||0.685}'/></div>`:`<input type='number' step='0.01' value='${r.amount||0}'/>`}</td><td class='py-2 text-right'><button class='btn text-xs mr-2'>Save</button><button class='btn text-xs'>Cancel</button></td>`;
+      const inputs = tr.querySelectorAll('input');
+      tr.querySelector('button:nth-child(1)').addEventListener('click',()=>{ r.date=inputs[0].value; r.description=inputs[1].value; if(r.type==='Mileage'){ r.units=parseFloat(inputs[2].value||'0')||0; r.rate=parseFloat(inputs[3].value||'0.685')||0.685; r.amount=r.units*r.rate; } else { r.amount=parseFloat(inputs[2].value||'0')||0; } save(); renderExpenses(); });
+      tr.querySelector('button:nth-child(2)').addEventListener('click',()=> renderExpenses());
+    }
+
+    // ===== Contacts =====
+    $('#c-add').addEventListener('click',()=>{ const c={id:'C-'+Date.now(), name:$('#c-name').value.trim(), company:$('#c-company').value.trim(), notes:$('#c-notes').value.trim()}; if(!c.name) return; state.contacts.unshift(c); ['c-name','c-company','c-notes'].forEach(id=>$(id).value=''); save(); renderContacts(); });
+    function renderContacts(){ const tbody=$('#c-body'); tbody.innerHTML=''; $('#c-count').textContent = state.contacts.length; state.contacts.forEach(c=>{ const tr=document.createElement('tr'); tr.className='border-b border-zinc-800'; tr.innerHTML=`<td class='py-2 pr-3'>${c.name}</td><td class='py-2 pr-3'>${c.company||''}</td><td class='py-2 pr-3 text-zinc-400'>${c.notes||''}</td><td class='py-2 text-right'><button class='btn text-xs mr-2'>Edit</button><button class='btn text-xs'>Delete</button></td>`; tr.querySelector('button:nth-child(1)').addEventListener('click',()=>{ tr.innerHTML=`<td class='py-2 pr-3'><input value='${c.name.replaceAll("'","&#39;")}'/></td><td class='py-2 pr-3'><input value='${c.company?.replaceAll("'","&#39;")||''}'/></td><td class='py-2 pr-3'><input value='${c.notes?.replaceAll("'","&#39;")||''}'/></td><td class='py-2 text-right'><button class='btn text-xs mr-2'>Save</button><button class='btn text-xs'>Cancel</button></td>`; const ins=tr.querySelectorAll('input'); tr.querySelector('button:nth-child(1)').addEventListener('click',()=>{ c.name=ins[0].value.trim(); c.company=ins[1].value.trim(); c.notes=ins[2].value.trim(); save(); renderContacts(); }); tr.querySelector('button:nth-child(2)').addEventListener('click',()=> renderContacts()); }); tr.querySelector('button:nth-child(2)').addEventListener('click',()=>{ state.contacts = state.contacts.filter(x=>x.id!==c.id); save(); renderContacts(); }); tbody.appendChild(tr); }); }
+
+    // ===== Import / Export / Reset =====
+    $('#btn-import').addEventListener('click',()=>{ $('#importer').classList.remove('hidden'); });
+    $('#btn-close-import').addEventListener('click',()=> $('#importer').classList.add('hidden'));
+    $('#btn-load-sample').addEventListener('click',()=> { $('#raw-text').value = SAMPLE_CSV; });
+    $('#btn-do-import').addEventListener('click',()=>{ const text=$('#raw-text').value; if(!text.trim()) return alert('Paste CSV first.'); const next=ingestCSV(text); if(!confirm('Replace current data with imported rows?')) return; state=next; save(); $('#importer').classList.add('hidden'); render(); });
+
+    $('#btn-export').addEventListener('click',()=>{ const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='momentumx-core-export.json'; a.click(); URL.revokeObjectURL(url); });
+    $('#btn-reset').addEventListener('click',()=>{ if(!confirm('Reset to sample data?')) return; state = ingestCSV(SAMPLE_CSV); save(); render(); });
+
+    // ===== Render dispatcher =====
+    function render(){ renderActivities(); renderTasks(); renderExpenses(); renderContacts(); save(); }
+
+    // Init
+    $('#tab-activities').classList.remove('hidden');
+    $('#a-date').value = today();
+    render();
+  </script>
+</body>
+</html>
